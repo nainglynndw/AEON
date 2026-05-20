@@ -7,6 +7,7 @@ This document is the engineering reference for AEON Bank. It explains the layeri
 ## 1. Goals & non-goals
 
 ### Goals
+
 - Replaceable BE — domain layer is independent of any transport
 - Strict TypeScript and ESLint gates that catch real bugs at edit time
 - Banking-grade defaults — HTTPS-only, FLAG_SECURE, encrypted at-rest credentials, idle session timeout, anti-tamper guards
@@ -14,6 +15,7 @@ This document is the engineering reference for AEON Bank. It explains the layeri
 - Per-feature folders so feature teams can own slices without stepping on each other
 
 ### Non-goals (for this assessment)
+
 - A real authentication backend
 - Production-grade certificate pinning fingerprints
 - Push notifications, deep links, OTA updates
@@ -80,6 +82,7 @@ The arrows point down — upper layers depend on lower-layer **interfaces**, nev
 ### Why Clean Architecture for an app this size?
 
 Two reasons:
+
 1. The BE will change before the UI does. Defining `TransactionRepository` as an interface means swapping in HTTP, gRPC, or mock data is a one-file change in `core/utils/dependencies.ts`.
 2. Tests stay fast. Domain logic and the store are pure TypeScript with no React Native dependencies, so they can be tested without a Metro server.
 
@@ -155,14 +158,14 @@ src/
 
 A single zustand store ([`transactionStore.ts`](../src/features/transactions/presentation/store/transactionStore.ts)) owns:
 
-| Slice | Fields |
-|---|---|
-| Auth | `isAuthenticated`, `isBootstrapping`, `session` |
-| Account | `profile` (AccountProfile or null) |
-| Card | `isCardFrozen` |
-| Balance | `balance`, `incomeThisMonth`, `expensesThisMonth` |
-| Transactions | `transactions`, `isLoading`, `isSending`, `error`, `filters`, `selectedTransaction` |
-| Actions | `bootstrapSession`, `signIn`, `resetSession`, `fetchProfile`, `toggleFreezeCard`, `fetchTransactions`, `setFilters`, `clearFilters`, `sendMoney`, `setSelectedTransaction` |
+| Slice        | Fields                                                                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth         | `isAuthenticated`, `isBootstrapping`, `session`                                                                                                                            |
+| Account      | `profile` (AccountProfile or null)                                                                                                                                         |
+| Card         | `isCardFrozen`                                                                                                                                                             |
+| Balance      | `balance`, `incomeThisMonth`, `expensesThisMonth`                                                                                                                          |
+| Transactions | `transactions`, `isLoading`, `isSending`, `error`, `filters`, `selectedTransaction`                                                                                        |
+| Actions      | `bootstrapSession`, `signIn`, `resetSession`, `fetchProfile`, `toggleFreezeCard`, `fetchTransactions`, `setFilters`, `clearFilters`, `sendMoney`, `setSelectedTransaction` |
 
 A single root store is intentional. Splitting into multiple stores would force cross-store derivation (e.g. balance depends on transactions and session). For an app this size, one store with field-level selectors gives better ergonomics than slice composition.
 
@@ -241,14 +244,14 @@ keychain.save()        keychain.clear()
 
 ### 5.1 Threat model
 
-| Adversary | What we defend against |
-|---|---|
-| Casual user observation | Black recents thumbnail · screenshot/recording block · session timeout |
-| Same-device malware | Encrypted-at-rest credentials via Keystore/Keychain · cleartext refusal · no globally-readable storage |
-| MITM on public Wi-Fi | HTTPS-only · cert pinning (production) · `usesCleartextTraffic=false` · user-installed CAs rejected |
-| Forensic extraction of unlocked device | `WHEN_UNLOCKED_THIS_DEVICE_ONLY` keychain access · `FLAG_SECURE` |
-| Rooted/jailbroken devices | Block startup via jail-monkey verdict (release builds) |
-| Debugger-attached production | Refuse to run when `__DEV__=false && isDebuggedMode=true` |
+| Adversary                              | What we defend against                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Casual user observation                | Black recents thumbnail · screenshot/recording block · session timeout                                 |
+| Same-device malware                    | Encrypted-at-rest credentials via Keystore/Keychain · cleartext refusal · no globally-readable storage |
+| MITM on public Wi-Fi                   | HTTPS-only · cert pinning (production) · `usesCleartextTraffic=false` · user-installed CAs rejected    |
+| Forensic extraction of unlocked device | `WHEN_UNLOCKED_THIS_DEVICE_ONLY` keychain access · `FLAG_SECURE`                                       |
+| Rooted/jailbroken devices              | Block startup via jail-monkey verdict (release builds)                                                 |
+| Debugger-attached production           | Refuse to run when `__DEV__=false && isDebuggedMode=true`                                              |
 
 Out of scope: device-level forensic adversaries with USB access + developer mode enabled, MDM scenarios, and JS runtime hooking on jailbroken devices.
 
@@ -256,10 +259,10 @@ Out of scope: device-level forensic adversaries with USB access + developer mode
 
 Wraps `react-native-keychain` with a two-tier fallback:
 
-| Tier | Accessible | Security level |
-|---|---|---|
-| Strict | `WHEN_UNLOCKED_THIS_DEVICE_ONLY` | `SECURE_HARDWARE` (TEE/StrongBox/Secure Enclave) |
-| Soft fallback | `WHEN_UNLOCKED_THIS_DEVICE_ONLY` | `ANY` (software-backed encryption) |
+| Tier          | Accessible                       | Security level                                   |
+| ------------- | -------------------------------- | ------------------------------------------------ |
+| Strict        | `WHEN_UNLOCKED_THIS_DEVICE_ONLY` | `SECURE_HARDWARE` (TEE/StrongBox/Secure Enclave) |
+| Soft fallback | `WHEN_UNLOCKED_THIS_DEVICE_ONLY` | `ANY` (software-backed encryption)               |
 
 Strict is attempted first; if the device lacks a hardware-backed key store (most emulators, some lower-end devices), it falls back to software encryption — still device-bound, still encrypted, just not hardware-rooted.
 
@@ -308,11 +311,13 @@ Uses `AppState` listener + `setTimeout`. Gated on `isAuthenticated`.
 ### 5.6 Network security
 
 **Android production** ([`network_security_config.xml`](../android/app/src/main/res/xml/network_security_config.xml)):
+
 - `cleartextTrafficPermitted="false"` globally
 - System CAs only — user-installed CAs **rejected** (defeats MITM proxies that add their own root)
 - Pin-set template ready for production SHA-256 SPKI pins
 
 **Android debug** ([`debug/network_security_config.xml`](../android/app/src/debug/res/xml/network_security_config.xml)):
+
 - Permits cleartext to `localhost`, `10.0.2.2`, `10.0.3.2` only — so Metro works
 - Production variant is unchanged
 
@@ -364,19 +369,20 @@ The `declare global` augmentation makes `useNavigation()` return the correctly-t
 
 ### 7.1 Render minimization
 
-| Technique | Where |
-|---|---|
-| `React.memo` on every leaf component | All core atoms + feature components |
-| `useCallback` on every handler passed as prop | All screens |
-| `useMemo` for derived display values | Formatted balance, percentages, category entries, skeleton arrays |
-| Field-level zustand selectors | Replaces bulk destructure |
-| `useShallow` for object/array selectors | Filters, transactions, income/expense pair |
+| Technique                                     | Where                                                             |
+| --------------------------------------------- | ----------------------------------------------------------------- |
+| `React.memo` on every leaf component          | All core atoms + feature components                               |
+| `useCallback` on every handler passed as prop | All screens                                                       |
+| `useMemo` for derived display values          | Formatted balance, percentages, category entries, skeleton arrays |
+| Field-level zustand selectors                 | Replaces bulk destructure                                         |
+| `useShallow` for object/array selectors       | Filters, transactions, income/expense pair                        |
 
 Combined effect: a state change to one field re-renders only the components that consume that field.
 
 ### 7.2 List performance
 
 `FlatList` for the transaction list with:
+
 - `keyExtractor` returning `refId` (stable identity)
 - `renderItem` memoized via `useCallback`
 - Each row wrapped in `memo(TransactionRow)`
@@ -416,16 +422,16 @@ Combined effect: a state change to one field re-renders only the components that
 
 Reanimated 4 with worklets. All `useSharedValue` and `useAnimatedStyle` calls run on the UI thread; the JS thread is never blocked by animations.
 
-| Animation | Driver |
-|---|---|
-| Card flip | `withSpring({damping: 15, stiffness: 90})` on rotation |
-| Card freeze overlay | `withTiming(400ms)` — discrete fade-in |
-| Login ripple | `withRepeat(withTiming(2000ms))` × 2, staggered by 1s |
-| Login success | `withSequence(0.9 → 1.1 → 1)` press feedback |
-| Receipt slide-in | `SlideInDown.duration(520).easing(out-cubic)` |
-| Action buttons | `FadeInDown.delay(340).duration(420).easing(out-cubic)` |
-| List rows enter | `FadeInDown.delay(min(i,10)*55).duration(380).easing(out-cubic)` |
-| List rows layout | `LinearTransition.duration(300).easing(out-cubic)` |
+| Animation           | Driver                                                           |
+| ------------------- | ---------------------------------------------------------------- |
+| Card flip           | `withSpring({damping: 15, stiffness: 90})` on rotation           |
+| Card freeze overlay | `withTiming(400ms)` — discrete fade-in                           |
+| Login ripple        | `withRepeat(withTiming(2000ms))` × 2, staggered by 1s            |
+| Login success       | `withSequence(0.9 → 1.1 → 1)` press feedback                     |
+| Receipt slide-in    | `SlideInDown.duration(520).easing(out-cubic)`                    |
+| Action buttons      | `FadeInDown.delay(340).duration(420).easing(out-cubic)`          |
+| List rows enter     | `FadeInDown.delay(min(i,10)*55).duration(380).easing(out-cubic)` |
+| List rows layout    | `LinearTransition.duration(300).easing(out-cubic)`               |
 
 The choice of `Easing.out(Easing.cubic)` over springs is deliberate: zero overshoot, fast at start, gentle finish. Springs were initially used but felt bouncy on the receipt/list. The current tuning was iterated based on user feedback.
 
@@ -480,9 +486,25 @@ npm run lint        # npx eslint .
 
 Both exit zero at every commit checkpoint. Each fix lands with a re-run of both.
 
-### 8.4 Continuous Integration
+### 8.4 Git hooks (Husky + lint-staged)
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs the same gates on every push and pull request to `main`, and additionally compiles a real Android debug APK on a clean Ubuntu runner.
+Local guardrails before code ever leaves the developer machine. Configured in [`package.json`](../package.json) under `lint-staged` and installed via the `prepare` script (runs automatically on `npm install`).
+
+| Hook                                        | Trigger      | Action                                                                                                                                               |
+| ------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`.husky/pre-commit`](../.husky/pre-commit) | `git commit` | `npx lint-staged` — ESLint `--fix --max-warnings=0` then Prettier on staged `.ts`/`.tsx`; Prettier-only on staged `.js`/`.json`/`.md`/`.yml`/`.yaml` |
+| [`.husky/pre-push`](../.husky/pre-push)     | `git push`   | `npm run typecheck` — full-project strict `tsc --noEmit`                                                                                             |
+
+Design rationale:
+
+- **Split commit vs push** — `lint-staged` only touches staged files, so commits stay sub-second on any meaningful change. The full-project typecheck (slower, scans every file) runs once before the network call instead of penalising every commit.
+- **`--max-warnings=0`** in pre-commit means a freshly introduced warning _fails_ the commit even though `eslint .` would still exit zero overall. Forces you to fix it now or explicitly suppress.
+- **No commit-message hook** — we use casual one-line messages on this branch by convention; adding `commitlint` for conventional-commits would be useful in a multi-author team but is overhead here.
+- **Bypass with `--no-verify`** for genuine emergencies (WIP commits, broken-merge intermediates). Use sparingly.
+
+### 8.5 Continuous Integration
+
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs the same gates the hooks enforced locally, on every push and pull request to `main`, and additionally compiles a real Android debug APK on a clean Ubuntu runner. The hooks are the first line of defence; CI is the safety net that catches bypassed hooks and machine-specific drift.
 
 ```
 ┌────────────────────────────────────────────────┐
@@ -575,28 +597,28 @@ Modal shows success screen, auto-closes after 1.5s
 
 ## 10. Verification
 
-| Layer | Tooling | Status |
-|---|---|---|
-| Types | `npx tsc --noEmit` (strict + noUncheckedIndexedAccess) | ✅ 0 errors |
-| Lint | `npx eslint . --ext .ts,.tsx` (extended @react-native rules) | ✅ 0 errors, 0 warnings |
-| Native build | `./gradlew clean && npm run android` | ✅ APK installs and launches |
-| Runtime — screenshots | `adb shell input keyevent KEYCODE_SYSRQ` → blank PNG | ✅ Blocked |
-| Runtime — session timeout | Background app 30s+ → Alert + reset | ✅ Working |
-| Runtime — integrity | dev build passes, release blocks on rooted | ✅ Wired |
+| Layer                     | Tooling                                                      | Status                       |
+| ------------------------- | ------------------------------------------------------------ | ---------------------------- |
+| Types                     | `npx tsc --noEmit` (strict + noUncheckedIndexedAccess)       | ✅ 0 errors                  |
+| Lint                      | `npx eslint . --ext .ts,.tsx` (extended @react-native rules) | ✅ 0 errors, 0 warnings      |
+| Native build              | `./gradlew clean && npm run android`                         | ✅ APK installs and launches |
+| Runtime — screenshots     | `adb shell input keyevent KEYCODE_SYSRQ` → blank PNG         | ✅ Blocked                   |
+| Runtime — session timeout | Background app 30s+ → Alert + reset                          | ✅ Working                   |
+| Runtime — integrity       | dev build passes, release blocks on rooted                   | ✅ Wired                     |
 
 ---
 
 ## 11. Known limitations
 
-| Limitation | Why |
-|---|---|
-| Biometric tap is simulated | Real `react-native-biometrics` flow needs device enrolment; current code wires the session save end-to-end |
-| `SSL_PINS = []` | Need real BE certificate fingerprints to populate |
-| `BASE_URL` is `api.aeonbank.example` | Placeholder for the real BE host |
-| No iOS `applicationWillResignActive` blur | Would require native AppDelegate.mm edits; capture-protection covers most cases |
-| No ProGuard/R8 rules tuned | Auto-rules from libraries should suffice; release-build smoke test required before launch |
-| No unit tests | Out of scope; architecture supports it (DI registry, pure selectors, isolated components) |
-| Recents thumbnail behavior on Android emulator | Emulator quirk — real devices honor `FLAG_SECURE` for the Recents thumbnail consistently |
+| Limitation                                     | Why                                                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Biometric tap is simulated                     | Real `react-native-biometrics` flow needs device enrolment; current code wires the session save end-to-end |
+| `SSL_PINS = []`                                | Need real BE certificate fingerprints to populate                                                          |
+| `BASE_URL` is `api.aeonbank.example`           | Placeholder for the real BE host                                                                           |
+| No iOS `applicationWillResignActive` blur      | Would require native AppDelegate.mm edits; capture-protection covers most cases                            |
+| No ProGuard/R8 rules tuned                     | Auto-rules from libraries should suffice; release-build smoke test required before launch                  |
+| No unit tests                                  | Out of scope; architecture supports it (DI registry, pure selectors, isolated components)                  |
+| Recents thumbnail behavior on Android emulator | Emulator quirk — real devices honor `FLAG_SECURE` for the Recents thumbnail consistently                   |
 
 ---
 
@@ -617,12 +639,12 @@ Modal shows success screen, auto-closes after 1.5s
 
 ## 13. Glossary
 
-| Term | Meaning |
-|---|---|
-| **DI** | Dependency Injection — concrete implementations chosen at boot via `dependencies.ts` |
-| **TEE / StrongBox** | Trusted Execution Environment / hardware-backed Keystore on Android |
-| **SPKI pin** | SHA-256 hash of a certificate's SubjectPublicKeyInfo; what cert pinning matches |
-| **FLAG_SECURE** | Android window flag that blocks screenshots, screen recording, and Recents thumbnail |
-| **ATS** | App Transport Security — iOS's HTTPS enforcement layer |
-| **Worklet** | Reanimated function that runs on the UI thread, off the JS thread |
-| **out-cubic** | Easing curve fast at start, gentle finish, zero overshoot |
+| Term                | Meaning                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| **DI**              | Dependency Injection — concrete implementations chosen at boot via `dependencies.ts` |
+| **TEE / StrongBox** | Trusted Execution Environment / hardware-backed Keystore on Android                  |
+| **SPKI pin**        | SHA-256 hash of a certificate's SubjectPublicKeyInfo; what cert pinning matches      |
+| **FLAG_SECURE**     | Android window flag that blocks screenshots, screen recording, and Recents thumbnail |
+| **ATS**             | App Transport Security — iOS's HTTPS enforcement layer                               |
+| **Worklet**         | Reanimated function that runs on the UI thread, off the JS thread                    |
+| **out-cubic**       | Easing curve fast at start, gentle finish, zero overshoot                            |

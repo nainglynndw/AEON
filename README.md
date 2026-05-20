@@ -90,19 +90,19 @@ A React Native banking-app demo for the AEON Bank Mobile Engineer assessment. Bu
 
 ## Stack
 
-| Layer | Choice |
-|---|---|
-| Runtime | React Native 0.85 · React 19.2 · Hermes |
-| Language | TypeScript 5.8 (strict) |
-| Animation | Reanimated 4.3 · `react-native-worklets` |
-| Navigation | `@react-navigation/native-stack` 7.x with `RootStackParamList` |
-| State | Zustand 5 with `useShallow` |
-| Vectors | `react-native-svg` 15 |
-| Secure storage | `react-native-keychain` 10 |
-| Integrity checks | `jail-monkey` 2.8 |
-| Capture protection | `react-native-capture-protection` 2.4 |
-| Crypto | `react-native-get-random-values` 2.0 |
-| Safe areas | `react-native-safe-area-context` 5.5 |
+| Layer              | Choice                                                         |
+| ------------------ | -------------------------------------------------------------- |
+| Runtime            | React Native 0.85 · React 19.2 · Hermes                        |
+| Language           | TypeScript 5.8 (strict)                                        |
+| Animation          | Reanimated 4.3 · `react-native-worklets`                       |
+| Navigation         | `@react-navigation/native-stack` 7.x with `RootStackParamList` |
+| State              | Zustand 5 with `useShallow`                                    |
+| Vectors            | `react-native-svg` 15                                          |
+| Secure storage     | `react-native-keychain` 10                                     |
+| Integrity checks   | `jail-monkey` 2.8                                              |
+| Capture protection | `react-native-capture-protection` 2.4                          |
+| Crypto             | `react-native-get-random-values` 2.0                           |
+| Safe areas         | `react-native-safe-area-context` 5.5                           |
 
 ---
 
@@ -137,7 +137,7 @@ cd ios && pod install && cd ..
 npm run android
 ```
 
-If you get *"Could not resolve project :react-native-capture-protection"*, the flavor strategy is already in [`android/app/build.gradle`](android/app/build.gradle); just run `./gradlew clean` once.
+If you get _"Could not resolve project :react-native-capture-protection"_, the flavor strategy is already in [`android/app/build.gradle`](android/app/build.gradle); just run `./gradlew clean` once.
 
 ### iOS
 
@@ -158,13 +158,24 @@ npm run lint        # npx eslint . --ext .ts,.tsx
 
 Current state: **0 errors, 0 warnings** on both.
 
+### Git hooks (Husky)
+
+`husky` + `lint-staged` installed via the `prepare` script — runs automatically after `npm install`.
+
+| Hook                                                  | Runs                                                                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` ([.husky/pre-commit](.husky/pre-commit)) | `lint-staged` — ESLint `--fix --max-warnings=0` + Prettier on staged `.ts`/`.tsx`; Prettier on staged `.js`/`.json`/`.md`/`.yml` |
+| `pre-push` ([.husky/pre-push](.husky/pre-push))       | `npm run typecheck` — strict `tsc --noEmit` over the whole project                                                               |
+
+The pre-commit step is fast (only staged files). The pre-push step is the heavier full-project typecheck — it runs once before the network call instead of slowing every commit. Bypass either with `--no-verify` if you genuinely need to (e.g., committing a WIP branch).
+
 ### Continuous Integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and PR to `main`:
 
-| Job | Steps | Purpose |
-|---|---|---|
-| **verify** | `npm ci` → `npm run typecheck` → `npm run lint` | Catches type/lint regressions before they merge |
+| Job                             | Steps                                                                                   | Purpose                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **verify**                      | `npm ci` → `npm run typecheck` → `npm run lint`                                         | Catches type/lint regressions before they merge                    |
 | **android** (depends on verify) | Setup JDK 17 + Node 22, Gradle cache, `./gradlew assembleDebug`, upload APK as artifact | Proves a real debug APK builds end-to-end on a clean Ubuntu runner |
 
 The debug APK is published as a CI artifact named `aeonbank-debug-<sha>` and retained for 7 days. Trigger a manual run with the **workflow_dispatch** button on the Actions tab.
@@ -189,15 +200,15 @@ src/
 
 ## Security at a glance
 
-| Concern | Implementation |
-|---|---|
-| At-rest credentials | Keychain/Keystore with `WHEN_UNLOCKED_THIS_DEVICE_ONLY` + hardware-backed strict → software soft fallback |
-| Screenshots / recording | `react-native-capture-protection` sets `FLAG_SECURE` on Android, Secure Enclave overlay on iOS |
-| HTTPS | `usesCleartextTraffic=false` + `NSAllowsArbitraryLoads=false`; debug variant whitelists Metro hosts only |
-| Cert pinning | `react-native-ssl-pinning` lazily required in [`httpClient.ts`](src/core/network/httpClient.ts) — populate `SSL_PINS` to activate |
-| Rooted / jailbroken | `jail-monkey` checks on boot; release builds refuse to mount |
-| Session timeout | 5 min foreground / 30 s background → `resetSession()` |
-| Cryptographic random | `crypto.getRandomValues` via `react-native-get-random-values` |
+| Concern                 | Implementation                                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| At-rest credentials     | Keychain/Keystore with `WHEN_UNLOCKED_THIS_DEVICE_ONLY` + hardware-backed strict → software soft fallback                         |
+| Screenshots / recording | `react-native-capture-protection` sets `FLAG_SECURE` on Android, Secure Enclave overlay on iOS                                    |
+| HTTPS                   | `usesCleartextTraffic=false` + `NSAllowsArbitraryLoads=false`; debug variant whitelists Metro hosts only                          |
+| Cert pinning            | `react-native-ssl-pinning` lazily required in [`httpClient.ts`](src/core/network/httpClient.ts) — populate `SSL_PINS` to activate |
+| Rooted / jailbroken     | `jail-monkey` checks on boot; release builds refuse to mount                                                                      |
+| Session timeout         | 5 min foreground / 30 s background → `resetSession()`                                                                             |
+| Cryptographic random    | `crypto.getRandomValues` via `react-native-get-random-values`                                                                     |
 
 Full threat model in [§5 of ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
