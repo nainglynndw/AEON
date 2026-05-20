@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Banking-grade Android Network Security Config.
+
+  - Disallows cleartext traffic globally (no http://, only https://).
+  - Trusts the system CA store; user-installed CAs are rejected so a
+    rogue/MITM proxy can't intercept traffic by adding its own root.
+  - Replace <pin-set> with your production fingerprints before launch.
+    Get them with:
+      openssl s_client -connect api.aeonbank.example:443 -showcerts \
+        | openssl x509 -pubkey -noout \
+        | openssl pkey -pubin -outform der \
+        | openssl dgst -sha256 -binary | base64
+-->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </base-config>
+
+  <!--
+    Example pinned domain. Uncomment and fill in once you have real
+    BE certificates and a backup pin.
+  -->
+  <!--
+  <domain-config>
+    <domain includeSubdomains="true">api.aeonbank.example</domain>
+    <pin-set expiration="2027-01-01">
+      <pin digest="SHA-256">REPLACE_WITH_PRIMARY_PIN_BASE64</pin>
+      <pin digest="SHA-256">REPLACE_WITH_BACKUP_PIN_BASE64</pin>
+    </pin-set>
+  </domain-config>
+  -->
+</network-security-config>

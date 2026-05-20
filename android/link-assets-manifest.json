@@ -1,0 +1,17 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/Sora-Bold.ttf",
+      "sha1": "e3ff0cce2c8bed78b00ff9677603129d55272b75"
+    },
+    {
+      "path": "assets/fonts/Sora-Regular.ttf",
+      "sha1": "1c88016e5bb56b637dfe9850c0e14eb089c637ac"
+    },
+    {
+      "path": "assets/fonts/Sora-SemiBold.ttf",
+      "sha1": "f2086d1e804600a79c637f6bf7fab038f40fd261"
+    }
+  ]
+}
